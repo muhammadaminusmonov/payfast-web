@@ -1,10 +1,12 @@
 """PayFast web: a small payments API used in the Week 7 CI/CD lab."""
 import os
+from decimal import Decimal, InvalidOperation
 
 import psycopg
 from flask import Flask, jsonify, request
 
 VERSION = "1.0.0"
+MAX_AMOUNT = Decimal(100000000)  # largest single payment, in sum
 
 app = Flask(__name__)
 
@@ -32,6 +34,21 @@ def init_db():
         )
 
 
+def parse_amount(value):
+    """Return a valid payment amount as Decimal, or raise ValueError."""
+    try:
+        amount = Decimal(str(value))
+    except InvalidOperation:
+        raise ValueError("amount must be a number") from None
+    if not amount.is_finite() or amount <= 0:
+        raise ValueError("amount must be greater than 0")
+    if amount > MAX_AMOUNT:
+        raise ValueError("amount is too large")
+    if amount.as_tuple().exponent < -2:
+        raise ValueError("amount has more than 2 decimal places")
+    return amount
+
+
 @app.get("/health")
 def health():
     return jsonify(status="ok", version=VERSION)
@@ -39,13 +56,17 @@ def health():
 
 @app.post("/payments")
 def add_payment():
-    amount = request.get_json()["amount"]
+    data = request.get_json(silent=True) or {}
+    try:
+        amount = parse_amount(data.get("amount"))
+    except ValueError as err:
+        return jsonify(error=str(err)), 400
     init_db()
     with get_conn() as conn:
         row = conn.execute(
             "INSERT INTO payments (amount) VALUES (%s) RETURNING id", (amount,)
         ).fetchone()
-    return jsonify(id=row[0], amount=amount), 201
+    return jsonify(id=row[0], amount=float(amount)), 201
 
 
 @app.get("/payments")
