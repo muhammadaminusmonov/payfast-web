@@ -20,3 +20,5 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest -m "not integration"   # unit tests, no database
 pytest -m integration         # needs DB_HOST, DB_PORT, DB_PASSWORD
 ```
+
+Triggers test: this line came from a pull request.
