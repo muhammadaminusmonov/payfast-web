@@ -1,0 +1,14 @@
+[project]
+name = "payfast-web"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "integration: needs a real PostgreSQL (DB_HOST, DB_PORT, DB_PASSWORD)",
+]
+
+[tool.ruff]
+line-length = 88
